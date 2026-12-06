@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.3](https://github.com/Project-Colony/D1Gg2r/compare/v0.3.2...v0.3.3) (2026-12-04)
+
+
+### Fixes
+
+* **deps:** bump the cargo-minor group with 7 updates ([#50](https://github.com/Project-Colony/D1Gg2r/issues/50)) ([a6a9fee](https://github.com/Project-Colony/D1Gg2r/commit/a6a9fee1f415a0114062e177a23cccf7db83d808))
+
 ## [0.3.2](https://github.com/Project-Colony/D1Gg2r/compare/v0.3.1...v0.3.2) (2026-11-24)
 
 
