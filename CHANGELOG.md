@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.4](https://github.com/Project-Colony/D1Gg2r/compare/v0.3.3...v0.3.4) (2026-12-12)
+
+
+### Fixes
+
+* **deps:** bump the cargo-minor group with 14 updates ([#52](https://github.com/Project-Colony/D1Gg2r/issues/52)) ([ee61117](https://github.com/Project-Colony/D1Gg2r/commit/ee6111746fe1bdba4592fc5cbe6ec35652e51fd8))
+* **deps:** bump zbus_macros from 6.5.0 to 6.6.0 ([#53](https://github.com/Project-Colony/D1Gg2r/issues/53)) ([2918e20](https://github.com/Project-Colony/D1Gg2r/commit/2918e2085f43971a0f3f8d56421280dde4540b43))
+
 ## [0.3.3](https://github.com/Project-Colony/D1Gg2r/compare/v0.3.2...v0.3.3) (2026-12-04)
 
 
