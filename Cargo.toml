@@ -24,7 +24,7 @@ sysinfo = { version = "0.40.4", default-features = false, features = [
     "system",
     "user",
 ] }
-rusqlite = { version = "0.43.0", features = ["bundled"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
 chrono = "0.4.45"
 dirs = "7.0.0"
 libc = "0.2.191"
