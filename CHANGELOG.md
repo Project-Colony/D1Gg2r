@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.5](https://github.com/Project-Colony/D1Gg2r/compare/v0.3.4...v0.3.5) (2026-12-18)
+
+
+### Fixes
+
+* **deps:** bump moxcms from 0.8.1 to 0.8.2 ([#58](https://github.com/Project-Colony/D1Gg2r/issues/58)) ([dead880](https://github.com/Project-Colony/D1Gg2r/commit/dead8804a336450eb7926bf77461ba429c28e827))
+* **deps:** bump the cargo-minor group with 21 updates ([#57](https://github.com/Project-Colony/D1Gg2r/issues/57)) ([8285765](https://github.com/Project-Colony/D1Gg2r/commit/8285765861fe79ef365fac286beb65340ff46d60))
+
 ## [0.3.4](https://github.com/Project-Colony/D1Gg2r/compare/v0.3.3...v0.3.4) (2026-12-12)
 
 
