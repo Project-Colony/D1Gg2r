@@ -51,5 +51,5 @@ Full process details: PID, parent PID, name, command args, CPU/memory usage, vir
 | `chrono` 0.4 | Date/time handling |
 | `serde` / `serde_json` | Serialization |
 | `notify-rust` 4 | Desktop notifications |
-| `nvml-wrapper` 0.10 | NVIDIA GPU (optional, feature-gated) |
+| `nvml-wrapper` 0.13 | NVIDIA GPU (optional, feature-gated) |
 | `wmi` 0.15 | Windows GPU detection (Windows only) |
