@@ -392,7 +392,14 @@ fn read_gpu_power(device_path: &Path) -> f32 {
 fn collect_nvml() -> GpuSnapshot {
     use nvml_wrapper::Nvml;
 
-    let nvml = match Nvml::init() {
+    // nvml-wrapper 0.11 looks for libnvidia-ml.so.1 instead. Machines that only have
+    // that file read the GPU through sysfs and nvidia-smi, which also lists Intel and
+    // AMD cards, so keep the old name.
+    #[cfg(target_os = "linux")]
+    let init = Nvml::builder().lib_path("libnvidia-ml.so".as_ref()).init();
+    #[cfg(not(target_os = "linux"))]
+    let init = Nvml::init();
+    let nvml = match init {
         Ok(n) => n,
         Err(_) => return GpuSnapshot::default(),
     };
