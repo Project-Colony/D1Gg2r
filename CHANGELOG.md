@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.6](https://github.com/Project-Colony/D1Gg2r/compare/v0.3.5...v0.3.6) (2026-12-25)
+
+
+### Fixes
+
+* **deps:** bump rusqlite from 0.43.0 to 0.44.0 ([#59](https://github.com/Project-Colony/D1Gg2r/issues/59)) ([ee99b7f](https://github.com/Project-Colony/D1Gg2r/commit/ee99b7fd8e72e4cc210f992864825185d4af76e2))
+* **deps:** bump the cargo-minor group with 24 updates ([#64](https://github.com/Project-Colony/D1Gg2r/issues/64)) ([9b3ad7c](https://github.com/Project-Colony/D1Gg2r/commit/9b3ad7cd280ed4346572c06f9398d4377a27b04e))
+* **deps:** bump windows-sys from 0.61.2 to 0.101.0 ([#54](https://github.com/Project-Colony/D1Gg2r/issues/54)) ([53ef344](https://github.com/Project-Colony/D1Gg2r/commit/53ef344761583f6cad3f9c51b13a7de996e51b42))
+* **deps:** bump zbus_macros from 6.6.0 to 6.7.0 ([#65](https://github.com/Project-Colony/D1Gg2r/issues/65)) ([a1a7af4](https://github.com/Project-Colony/D1Gg2r/commit/a1a7af463cc3efa8e41bdb575422012e9a7c964b))
+
 ## [0.3.5](https://github.com/Project-Colony/D1Gg2r/compare/v0.3.4...v0.3.5) (2026-12-18)
 
 
