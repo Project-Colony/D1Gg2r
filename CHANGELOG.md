@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/Project-Colony/D1Gg2r/compare/v0.3.6...v0.4.0) (2026-12-31)
+
+
+### Features
+
+* a new window that starts with the processes ([#68](https://github.com/Project-Colony/D1Gg2r/issues/68)) ([23ffd38](https://github.com/Project-Colony/D1Gg2r/commit/23ffd38ca25bfb676035f7da26115500e9950f0b))
+
+
+### Fixes
+
+* do not freeze when an alert threshold is passed ([#66](https://github.com/Project-Colony/D1Gg2r/issues/66)) ([0f360f6](https://github.com/Project-Colony/D1Gg2r/commit/0f360f618ebe96d1d8838aa74974d6c22bff2b9d))
+
 ## [0.3.6](https://github.com/Project-Colony/D1Gg2r/compare/v0.3.5...v0.3.6) (2026-12-25)
 
 
