@@ -1,13 +1,17 @@
 //! Every message the app can receive, and the enums they carry.
 
 use crate::i18n::Language;
+use crate::metrics::Snapshot;
 use iced::keyboard;
+use std::sync::Arc;
 
 // ─── MESSAGE & ENUMS ───────────────────────────────────────────
 
 #[derive(Debug, Clone)]
 pub enum Message {
     Tick,
+    /// What `Tick` asked for. `None` when the reading failed.
+    Collected(Option<Arc<Snapshot>>),
     AnimTick,
     TabSelected(Tab),
     OverviewSection(OverviewPanel),

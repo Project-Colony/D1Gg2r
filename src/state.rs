@@ -3,7 +3,7 @@
 use iced::keyboard;
 use iced::{Color, Subscription, Theme};
 use std::collections::{HashSet, VecDeque};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use crate::chart::ChartColors;
@@ -121,13 +121,17 @@ pub(crate) fn typography_for(language: Language, dyslexic: bool) -> colony_ui::T
     }
 }
 
-pub(crate) fn send_notification(title: &str, body: &str) {
-    let _ = notify_rust::Notification::new()
-        .summary(title)
-        .body(body)
-        .appname("Digger")
-        .timeout(notify_rust::Timeout::Milliseconds(5000))
-        .show();
+/// Off the window's thread: `show` waits for the notification service.
+pub(crate) fn send_notification(title: &'static str, body: &str) {
+    let body = body.to_string();
+    std::thread::spawn(move || {
+        let _ = notify_rust::Notification::new()
+            .summary(title)
+            .body(&body)
+            .appname("Digger")
+            .timeout(notify_rust::Timeout::Milliseconds(5000))
+            .show();
+    });
 }
 
 // ─── ANIMATION CONSTANTS ────────────────────────────────────────
@@ -189,10 +193,21 @@ pub(crate) fn dynamic_color(base: Color, intensity: f32) -> Color {
     )
 }
 
+/// Between 0.7 and 1.0 as `phase` goes round, always 1.0 under reduced motion.
+fn pulse_at(phase: f32, reduced_motion: bool) -> f32 {
+    if reduced_motion {
+        1.0
+    } else {
+        0.7 + 0.3 * phase.sin().abs()
+    }
+}
+
 // ─── APP STATE ──────────────────────────────────────────────────
 
 pub struct Digger {
-    pub(crate) collector: Collector,
+    pub(crate) collector: Arc<Mutex<Collector>>,
+    /// A reading is running on its thread.
+    pub(crate) collecting: bool,
     pub(crate) history: History,
     pub(crate) current: Option<Arc<Snapshot>>,
     pub(crate) live_buffer: RingBuffer<LivePoint>,
@@ -304,7 +319,8 @@ impl Digger {
         });
 
         let mut app = Self {
-            collector,
+            collector: Arc::new(Mutex::new(collector)),
+            collecting: false,
             history,
             current: Some(Arc::clone(&snap)),
             live_buffer,
@@ -409,11 +425,7 @@ impl Digger {
     /// opacity rather than at the bottom of the pulse, so silencing the
     /// animation does not also dim the thing it was drawing attention to.
     pub(crate) fn pulse_opacity(&self) -> f32 {
-        if self.reduced_motion {
-            1.0
-        } else {
-            self.pulse_opacity()
-        }
+        pulse_at(self.pulse_phase, self.reduced_motion)
     }
 
     /// Get the current translation strings.
@@ -500,4 +512,20 @@ impl Digger {
     }
 
     // ─── MAIN VIEW ──────────────────────────────────────────────
+}
+
+#[cfg(test)]
+mod tests {
+    use super::pulse_at;
+
+    /// Regression: `pulse_opacity` called itself, so the window froze for good
+    /// the first time the CPU or the memory passed its alert threshold.
+    #[test]
+    fn the_pulse_ends_and_stays_visible() {
+        for step in 0..200 {
+            let phase = step as f32 * super::PULSE_SPEED;
+            assert!((0.7..=1.0).contains(&pulse_at(phase, false)), "{phase}");
+            assert_eq!(pulse_at(phase, true), 1.0);
+        }
+    }
 }
