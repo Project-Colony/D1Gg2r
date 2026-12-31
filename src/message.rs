@@ -17,7 +17,14 @@ pub enum Message {
     OverviewSection(OverviewPanel),
     ProcessFilterChanged(String),
     SortBy(ProcessSort),
-    ToggleGrouped,
+    ShowProcesses(ProcessKind),
+    /// Opens or closes the processes of a group.
+    ToggleGroup(String),
+    /// `None` lets go of the line that was picked.
+    Pick(Option<Picked>),
+    EndPicked,
+    /// How far the list is scrolled, and how much of it is seen.
+    ProcessesScrolled(f32, f32),
     HistoryRangeSelected(usize),
     // Settings
     ToggleSettings,
@@ -41,8 +48,6 @@ pub enum Message {
     // Export
     ExportCsv,
     ExportJson,
-    // Process management
-    KillProcess(u32),
     // Alerts
     SetCpuAlertThreshold(f32),
     SetMemAlertThreshold(f32),
@@ -76,6 +81,25 @@ pub enum ProcessSort {
     Name,
     Cpu,
     Memory,
+    Read,
+    Write,
+}
+
+/// Whose processes the list shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ProcessKind {
+    #[default]
+    All,
+    Apps,
+    Background,
+    System,
+}
+
+/// The line of the list a click chose.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Picked {
+    Group(String),
+    Process(u32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

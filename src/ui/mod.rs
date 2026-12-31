@@ -1,7 +1,7 @@
-//! The window: the menu bar, the tab shell, and the modules each tab lives in.
+//! The window: the sidebar, and the page it leads to.
 
-use iced::widget::{button, column, container, row, text, Space};
-use iced::{Alignment, Background, Element, Length, Theme};
+use iced::widget::{button, column, container, row, text, Column, Space};
+use iced::{Alignment, Background, Border, Color, Element, Length, Theme};
 
 use crate::icons::*;
 use crate::message::*;
@@ -20,154 +20,18 @@ pub mod widgets;
 
 impl Digger {
     pub fn view(&self) -> Element<'_, Message> {
-        let p = &self.pal;
-        let tabs = row![
-            menu_tab(
-                &self.cached_tab_overview,
-                Tab::Overview,
-                self.tab,
-                p,
-                &self.typo
-            ),
-            menu_tab(
-                &self.cached_tab_processes,
-                Tab::Processes,
-                self.tab,
-                p,
-                &self.typo
-            ),
-            menu_tab(
-                &self.cached_tab_history,
-                Tab::History,
-                self.tab,
-                p,
-                &self.typo
-            ),
-            menu_tab(
-                &self.cached_tab_events,
-                Tab::EventLog,
-                self.tab,
-                p,
-                &self.typo
-            ),
-        ]
-        .spacing(SPACE_XS);
-
-        let digger_label = if self.show_settings {
-            &self.cached_digger_label_settings
-        } else {
-            &self.cached_digger_label
-        };
-        let accent = p.accent;
-        let digger_btn = button(text(digger_label).size(self.typo.sz(15)).color(accent))
-            .on_press(Message::ToggleSettings)
-            .style(button::text)
-            .padding(PAD_TIGHT);
-
-        let border_c = p.border;
-        let text_c = p.text;
-
-        // Heartbeat BPM indicator with pulsing icon
-        let bpm = self.health_score;
-        let heart_color = if bpm < 100.0 {
-            p.green
-        } else if bpm <= 130.0 {
-            p.yellow
-        } else {
-            p.red
-        };
-        // Sharp beat curve: sin clamped to positive half, squared for snappy
-        // pulse. Flat under reduced motion — the colour still carries the
-        // health reading, so the icon loses its beat and nothing else.
-        let beat = if self.reduced_motion {
-            0.0
-        } else {
-            self.heart_phase.sin().max(0.0).powi(2)
-        };
-        let heart_size = 10.0 + beat * 4.0; // 10px base, up to 14px on beat
-        let health_el: Element<Message> = row![
-            container(text(ICON_HEART).size(heart_size).color(heart_color))
-                .width(16)
-                .height(16)
-                .align_x(Alignment::Center)
-                .align_y(Alignment::Center),
-            text(format!(" {:.0}", bpm))
-                .size(self.typo.sz(10))
-                .font(self.typo.regular)
-                .color(heart_color),
-        ]
-        .spacing(0)
-        .align_y(Alignment::Center)
-        .into();
-
-        // Status bar with alerts/errors/messages
-        let status_el: Element<Message> = if let Some(msg) = &self.status_message {
-            let warning_color = p.yellow;
-            text(msg).size(self.typo.sz(10)).color(warning_color).into()
-        } else {
-            Space::new().into()
-        };
-
-        // Event log badge
-        let event_count = self.event_log.len();
-        let event_badge: Element<Message> = if event_count > 0 {
-            let badge_color =
-                if self.event_log.back().map(|e| e.severity) == Some(EventSeverity::Critical) {
-                    p.red
-                } else {
-                    p.yellow
-                };
-            row![
-                text(ICON_LOG).size(self.typo.sz(10)).color(badge_color),
-                text(format!(" {}", event_count))
-                    .size(self.typo.sz(10))
-                    .font(self.typo.regular)
-                    .color(badge_color),
-            ]
-            .spacing(0)
-            .align_y(Alignment::Center)
-            .into()
-        } else {
-            Space::new().into()
-        };
-
-        let menu_bar = row![
-            digger_btn,
-            Space::new().width(8),
-            health_el,
-            Space::new().width(6),
-            event_badge,
-            Space::new().width(8),
-            text(ICON_SEPARATOR).size(self.typo.sz(14)).color(border_c),
-            Space::new().width(8),
-            status_el,
-            Space::new().width(Length::Fill),
-            tabs,
-            Space::new().width(Length::Fill),
-            text(chrono::Local::now().format("%H:%M:%S").to_string())
-                .size(self.typo.sz(13))
-                .font(self.typo.regular)
-                .color(text_c),
-        ]
-        .align_y(Alignment::Center)
-        .padding(PAD_ROW);
-
-        let content: Element<Message> = if self.show_settings {
+        let page = if self.show_settings {
             self.view_settings()
         } else {
             match self.tab {
-                Tab::Overview => self.view_overview(),
                 Tab::Processes => self.view_processes(),
+                Tab::Overview => self.view_overview(),
                 Tab::History => self.view_history(),
                 Tab::EventLog => self.view_event_log(),
             }
         };
-
-        let bg = p.bg;
-        let sidebar_bg = p.sidebar_bg;
-        let main = column![panel_bg(menu_bar.into(), sidebar_bg, border_c), content,].spacing(0);
-
-        container(main)
+        let bg = self.pal.bg;
+        container(row![self.view_sidebar(), page])
             .width(Length::Fill)
             .height(Length::Fill)
             .style(move |_: &Theme| container::Style {
@@ -177,5 +41,147 @@ impl Digger {
             .into()
     }
 
-    // ─── EVENT LOG TAB ─────────────────────────────────────────
+    fn view_sidebar(&self) -> Element<'_, Message> {
+        let p = self.pal;
+        let t = self.t();
+        let name = colony_ui::widgets::identity_button(
+            &self.typo,
+            crate::PROGRAM,
+            24,
+            self.show_settings,
+            Message::ToggleSettings,
+        );
+        let events = (!self.event_log.is_empty()).then_some(self.event_log.len());
+        let pages = Column::with_children(
+            [
+                (ICON_LIST, t.tab_processes, Tab::Processes, None),
+                (ICON_LOAD, t.performance, Tab::Overview, None),
+                (ICON_HISTORY, t.tab_history, Tab::History, None),
+                (ICON_LOG, t.tab_events, Tab::EventLog, events),
+            ]
+            .map(|(icon, label, tab, count)| self.page_button(icon, label, tab, count)),
+        )
+        .spacing(SPACE_XS);
+
+        let mut foot = column![].spacing(SPACE_LG);
+        if let Some(message) = &self.status_message {
+            foot = foot.push(
+                text(message)
+                    .size(self.typo.sz(11))
+                    .font(self.typo.regular)
+                    .color(p.yellow),
+            );
+        }
+        if let Some(snap) = &self.current {
+            let memory = 100.0 * snap.memory_used as f32 / snap.memory_total.max(1) as f32;
+            foot = foot
+                .push(self.meter(t.cpu, snap.cpu_usage_global, p.accent))
+                .push(self.meter(t.memory, memory, p.green))
+                .push(
+                    text(format!(
+                        "{} {}",
+                        t.uptime,
+                        format_duration(snap.uptime_secs)
+                    ))
+                    .size(self.typo.sz(11))
+                    .font(self.typo.regular)
+                    .color(p.label),
+                );
+        }
+
+        let content = column![
+            container(name).padding([0, 2]),
+            pages,
+            Space::new().height(Length::Fill),
+            container(foot).padding([0, 8]),
+        ]
+        .spacing(SPACE_XL);
+        container(content)
+            .padding([16, 12])
+            .width(Length::Fixed(196.0 * self.typo.scale))
+            .height(Length::Fill)
+            .style(move |_: &Theme| container::Style {
+                background: Some(Background::Color(p.sidebar_bg)),
+                ..Default::default()
+            })
+            .into()
+    }
+
+    fn page_button<'a>(
+        &self,
+        icon: &'a str,
+        label: &'a str,
+        tab: Tab,
+        count: Option<usize>,
+    ) -> Element<'a, Message> {
+        let selected = self.tab == tab && !self.show_settings;
+        let mut content = row![
+            text(icon).size(self.typo.sz(13)).width(20),
+            text(label)
+                .size(self.typo.sz(13))
+                .font(self.typo.regular)
+                .width(Length::Fill),
+        ]
+        .spacing(SPACE_MD)
+        .align_y(Alignment::Center);
+        if let Some(count) = count {
+            content = content.push(
+                text(count.to_string())
+                    .size(self.typo.sz(11))
+                    .font(self.typo.regular),
+            );
+        }
+        button(content)
+            .on_press(Message::TabSelected(tab))
+            .padding([10, 12])
+            .width(Length::Fill)
+            .style(colony_ui::widgets::selection_style(selected))
+            .into()
+    }
+
+    /// A share of the computer in use, always in sight.
+    fn meter<'a>(&self, label: &'a str, percent: f32, color: Color) -> Element<'a, Message> {
+        let p = self.pal;
+        column![
+            row![
+                text(label)
+                    .size(self.typo.sz(12))
+                    .font(self.typo.regular)
+                    .color(p.label)
+                    .width(Length::Fill),
+                text(format!("{percent:.0} %"))
+                    .size(self.typo.sz(12))
+                    .font(self.typo.regular)
+                    .color(p.text),
+            ],
+            thin_bar(percent, color, p.bar_bg, 5.0),
+        ]
+        .spacing(SPACE_SM)
+        .into()
+    }
+
+    /// Shown until the first reading.
+    pub(crate) fn waiting(&self) -> Element<'_, Message> {
+        container(
+            text(self.t().collecting_data)
+                .size(self.typo.sz(14))
+                .font(self.typo.regular)
+                .color(self.pal.label),
+        )
+        .center(Length::Fill)
+        .into()
+    }
+}
+
+/// A card: what every group of the window lies on.
+pub(crate) fn surface(background: Color, border: Color, radius: f32) -> container::Style {
+    container::Style {
+        background: Some(Background::Color(background)),
+        border: Border {
+            color: border,
+            width: 1.0,
+            radius: radius.into(),
+        },
+        ..Default::default()
+    }
 }

@@ -19,9 +19,6 @@ pub mod language;
 impl Digger {
     pub(crate) fn view_settings(&self) -> Element<'_, Message> {
         let p = &self.pal;
-        let sidebar_bg = p.sidebar_bg;
-        let border_c = p.border;
-
         let sidebar = container(
             column![
                 settings_sidebar_item(
@@ -60,20 +57,9 @@ impl Digger {
                     &self.typo,
                 ),
             ]
-            .spacing(SPACE_2XS)
-            .padding(8),
+            .spacing(SPACE_XS),
         )
-        .width(170)
-        .height(Length::Fill)
-        .style(move |_: &Theme| container::Style {
-            background: Some(Background::Color(sidebar_bg)),
-            border: Border {
-                color: border_c,
-                width: 1.0,
-                radius: 0.0.into(),
-            },
-            ..Default::default()
-        });
+        .width(Length::Fixed(230.0 * self.typo.scale));
 
         let detail = match self.settings_panel {
             SettingsPanel::General => self.view_settings_general(),
@@ -85,9 +71,12 @@ impl Digger {
 
         row![
             sidebar,
-            scrollable(container(detail).width(Length::Fill).padding(16)),
+            scrollable(container(detail).width(Length::Fill).padding([0, 18]))
+                .direction(thin())
+                .height(Length::Fill),
         ]
-        .spacing(0)
+        .spacing(PAGE)
+        .padding(PAGE)
         .height(Length::Fill)
         .into()
     }

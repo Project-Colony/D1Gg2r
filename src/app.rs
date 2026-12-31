@@ -232,9 +232,6 @@ impl Digger {
                 self.prev_cpu = snap.cpu_usage_global;
                 self.prev_mem_pct = mem_pct;
 
-                // ─── Heartbeat BPM ───
-                self.health_score = compute_heartbeat_bpm(snap.cpu_usage_global, mem_pct);
-
                 self.current = Some(snap);
 
                 // Opt #7: Throttle History tab SQL reload to every 10s.
@@ -247,9 +244,6 @@ impl Digger {
                 }
             }
             Message::AnimTick => {
-                // Opt #4: Skip animation work when values have converged.
-                let mut needs_anim = false;
-
                 if let Some(snap) = &self.current {
                     let target_cpu = snap.cpu_usage_global;
                     let target_mem = if snap.memory_total > 0 {
@@ -272,13 +266,11 @@ impl Digger {
                     // Only tween if not converged (threshold: 0.1%)
                     if (target_cpu - self.anim_cpu).abs() > 0.1 {
                         self.anim_cpu += (target_cpu - self.anim_cpu) * TWEEN_SPEED;
-                        needs_anim = true;
                     } else {
                         self.anim_cpu = target_cpu;
                     }
                     if (target_mem - self.anim_mem_pct).abs() > 0.1 {
                         self.anim_mem_pct += (target_mem - self.anim_mem_pct) * TWEEN_SPEED;
-                        needs_anim = true;
                     } else {
                         self.anim_mem_pct = target_mem;
                     }
@@ -287,12 +279,10 @@ impl Digger {
                     let cores = &snap.cpu_usage_per_core;
                     if self.anim_cores.len() != cores.len() {
                         self.anim_cores = cores.clone();
-                        needs_anim = true;
                     } else {
                         for (anim, &target) in self.anim_cores.iter_mut().zip(cores.iter()) {
                             if (target - *anim).abs() > 0.1 {
                                 *anim += (target - *anim) * TWEEN_SPEED;
-                                needs_anim = true;
                             } else {
                                 *anim = target;
                             }
@@ -300,20 +290,10 @@ impl Digger {
                     }
                 }
 
-                // Pulse & heartbeat always advance (cheap arithmetic)
                 self.pulse_phase += PULSE_SPEED;
                 if self.pulse_phase > std::f32::consts::TAU {
                     self.pulse_phase -= std::f32::consts::TAU;
                 }
-
-                let dt = ANIM_TICK_MS as f32 / 1000.0;
-                let freq = self.health_score / 60.0;
-                self.heart_phase += std::f32::consts::TAU * freq * dt;
-                if self.heart_phase > std::f32::consts::TAU {
-                    self.heart_phase -= std::f32::consts::TAU;
-                }
-
-                let _ = needs_anim; // reserved for future: could skip redraw when false
             }
             Message::TabSelected(tab) => {
                 self.prev_tab = self.tab;
@@ -329,10 +309,6 @@ impl Digger {
                 self.overview_panel = s;
             }
             Message::ProcessFilterChanged(f) => self.process_filter = f,
-            Message::ToggleGrouped => {
-                self.process_grouped = !self.process_grouped;
-                self.save_prefs();
-            }
             Message::SortBy(col) => {
                 if self.process_sort == col {
                     self.process_sort_asc = !self.process_sort_asc;
@@ -340,6 +316,7 @@ impl Digger {
                     self.process_sort = col;
                     self.process_sort_asc = false;
                 }
+                self.picked = None;
                 self.save_prefs();
             }
             Message::HistoryRangeSelected(idx) => {
@@ -431,98 +408,28 @@ impl Digger {
                     }
                 }
             }
-            Message::KillProcess(pid) => {
-                // SAFETY: Sending SIGTERM to a process is safe when the PID
-                // is a valid process ID obtained from sysinfo. The libc::kill
-                // function is a standard POSIX syscall that sends a signal to
-                // a process. We use SIGTERM (graceful termination) rather than
-                // SIGKILL to allow the process to clean up.
-                #[cfg(unix)]
-                {
-                    let result = unsafe { libc::kill(pid as i32, libc::SIGTERM) };
-                    if result == 0 {
-                        self.status_message = Some(format!("Sent SIGTERM to PID {pid}"));
-                    } else {
-                        self.status_message =
-                            Some(format!("Failed to kill PID {pid} (permission denied?)"));
-                    }
-                }
-                #[cfg(windows)]
-                {
-                    use std::ptr;
-                    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, LUID};
-                    use windows_sys::Win32::Security::{
-                        AdjustTokenPrivileges, LookupPrivilegeValueW, SE_PRIVILEGE_ENABLED,
-                        TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES, TOKEN_QUERY,
-                    };
-                    use windows_sys::Win32::System::Threading::{
-                        GetCurrentProcess, OpenProcess, OpenProcessToken, TerminateProcess,
-                        PROCESS_TERMINATE,
-                    };
-
-                    // Try to enable SeDebugPrivilege so we can kill
-                    // processes owned by other accounts (services, SYSTEM).
-                    // This succeeds only when Digger is running as admin.
-                    unsafe {
-                        let mut token: HANDLE = ptr::null_mut();
-                        if OpenProcessToken(
-                            GetCurrentProcess(),
-                            TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY,
-                            &mut token,
-                        ) != 0
-                        {
-                            let priv_name: Vec<u16> = "SeDebugPrivilege\0".encode_utf16().collect();
-                            let mut luid = LUID {
-                                LowPart: 0,
-                                HighPart: 0,
-                            };
-                            if LookupPrivilegeValueW(ptr::null(), priv_name.as_ptr(), &mut luid)
-                                != 0
-                            {
-                                let mut tp = TOKEN_PRIVILEGES {
-                                    PrivilegeCount: 1,
-                                    Privileges: [
-                                        windows_sys::Win32::Security::LUID_AND_ATTRIBUTES {
-                                            Luid: luid,
-                                            Attributes: SE_PRIVILEGE_ENABLED,
-                                        },
-                                    ],
-                                };
-                                AdjustTokenPrivileges(
-                                    token,
-                                    0,
-                                    &mut tp,
-                                    0,
-                                    ptr::null_mut(),
-                                    ptr::null_mut(),
-                                );
-                            }
-                            CloseHandle(token);
-                        }
-
-                        let handle: HANDLE = OpenProcess(PROCESS_TERMINATE, 0, pid);
-                        if !handle.is_null() {
-                            if TerminateProcess(handle, 1) != 0 {
-                                self.status_message = Some(format!("Terminated PID {pid}"));
-                            } else {
-                                self.status_message = Some(format!(
-                                    "Failed to kill PID {pid} (access denied — try running as administrator)"
-                                ));
-                            }
-                            CloseHandle(handle);
-                        } else {
-                            self.status_message = Some(format!(
-                                "Failed to open PID {pid} (access denied — try running as administrator)"
-                            ));
-                        }
-                    }
-                }
-                #[cfg(not(any(unix, windows)))]
-                {
-                    self.status_message =
-                        Some("Process kill not supported on this platform".into());
+            Message::ShowProcesses(kind) => {
+                self.process_kind = kind;
+                self.list_view.0 = 0.0;
+            }
+            Message::ToggleGroup(key) => {
+                if !self.open_groups.remove(&key) {
+                    self.open_groups.insert(key);
                 }
             }
+            Message::Pick(picked) => {
+                if self.picked.is_none() {
+                    self.held = self.order();
+                }
+                self.picked = picked;
+            }
+            Message::EndPicked => {
+                for pid in self.picked_pids() {
+                    self.end_process(pid);
+                }
+                self.picked = None;
+            }
+            Message::ProcessesScrolled(offset, height) => self.list_view = (offset, height),
             Message::SetCpuAlertThreshold(v) => {
                 self.cpu_alert_threshold = v;
                 self.save_prefs();
@@ -534,7 +441,6 @@ impl Digger {
             Message::SetLanguage(lang) => {
                 self.language = lang;
                 self.refresh_appearance();
-                self.rebuild_cached_strings();
                 self.save_prefs();
             }
             Message::KeyPressed(key, modifiers) => {
@@ -545,11 +451,11 @@ impl Digger {
                         match c.as_str() {
                             "1" => {
                                 self.prev_tab = self.tab;
-                                self.tab = Tab::Overview;
+                                self.tab = Tab::Processes;
                             }
                             "2" => {
                                 self.prev_tab = self.tab;
-                                self.tab = Tab::Processes;
+                                self.tab = Tab::Overview;
                             }
                             "3" => {
                                 self.prev_tab = self.tab;
@@ -562,10 +468,6 @@ impl Digger {
                             "s" | "," => {
                                 self.prev_show_settings = self.show_settings;
                                 self.show_settings = !self.show_settings;
-                            }
-                            "g" if self.tab == Tab::Processes => {
-                                self.process_grouped = !self.process_grouped;
-                                self.save_prefs();
                             }
                             "/" if self.tab == Tab::Processes => {
                                 // Focus on search (will be handled by the text input focus)
@@ -605,6 +507,94 @@ impl Digger {
                     _ => {}
                 }
             }
+        }
+    }
+
+    fn end_process(&mut self, pid: u32) {
+        // SAFETY: Sending SIGTERM to a process is safe when the PID
+        // is a valid process ID obtained from sysinfo. The libc::kill
+        // function is a standard POSIX syscall that sends a signal to
+        // a process. We use SIGTERM (graceful termination) rather than
+        // SIGKILL to allow the process to clean up.
+        #[cfg(unix)]
+        {
+            let result = unsafe { libc::kill(pid as i32, libc::SIGTERM) };
+            if result == 0 {
+                self.status_message = Some(format!("Sent SIGTERM to PID {pid}"));
+            } else {
+                self.status_message =
+                    Some(format!("Failed to kill PID {pid} (permission denied?)"));
+            }
+        }
+        #[cfg(windows)]
+        {
+            use std::ptr;
+            use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, LUID};
+            use windows_sys::Win32::Security::{
+                AdjustTokenPrivileges, LookupPrivilegeValueW, SE_PRIVILEGE_ENABLED,
+                TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES, TOKEN_QUERY,
+            };
+            use windows_sys::Win32::System::Threading::{
+                GetCurrentProcess, OpenProcess, OpenProcessToken, TerminateProcess,
+                PROCESS_TERMINATE,
+            };
+
+            // Try to enable SeDebugPrivilege so we can kill
+            // processes owned by other accounts (services, SYSTEM).
+            // This succeeds only when Digger is running as admin.
+            unsafe {
+                let mut token: HANDLE = ptr::null_mut();
+                if OpenProcessToken(
+                    GetCurrentProcess(),
+                    TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY,
+                    &mut token,
+                ) != 0
+                {
+                    let priv_name: Vec<u16> = "SeDebugPrivilege\0".encode_utf16().collect();
+                    let mut luid = LUID {
+                        LowPart: 0,
+                        HighPart: 0,
+                    };
+                    if LookupPrivilegeValueW(ptr::null(), priv_name.as_ptr(), &mut luid) != 0 {
+                        let mut tp = TOKEN_PRIVILEGES {
+                            PrivilegeCount: 1,
+                            Privileges: [windows_sys::Win32::Security::LUID_AND_ATTRIBUTES {
+                                Luid: luid,
+                                Attributes: SE_PRIVILEGE_ENABLED,
+                            }],
+                        };
+                        AdjustTokenPrivileges(
+                            token,
+                            0,
+                            &mut tp,
+                            0,
+                            ptr::null_mut(),
+                            ptr::null_mut(),
+                        );
+                    }
+                    CloseHandle(token);
+                }
+
+                let handle: HANDLE = OpenProcess(PROCESS_TERMINATE, 0, pid);
+                if !handle.is_null() {
+                    if TerminateProcess(handle, 1) != 0 {
+                        self.status_message = Some(format!("Terminated PID {pid}"));
+                    } else {
+                        self.status_message = Some(format!(
+                            "Failed to kill PID {pid} (access denied — try running as administrator)"
+                        ));
+                    }
+                    CloseHandle(handle);
+                } else {
+                    self.status_message = Some(format!(
+                        "Failed to open PID {pid} (access denied — try running as administrator)"
+                    ));
+                }
+            }
+        }
+        #[cfg(not(any(unix, windows)))]
+        {
+            self.status_message = Some("Process kill not supported on this platform".into());
         }
     }
 }

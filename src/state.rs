@@ -1,21 +1,21 @@
 //! The application state, and everything that derives from it.
 
 use iced::keyboard;
-use iced::{Color, Subscription, Theme};
+use iced::{Subscription, Theme};
 use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use crate::apps::Catalog;
 use crate::chart::ChartColors;
 use crate::history::History;
 use crate::i18n::{Language, Strings};
-use crate::icons::*;
 use crate::message::*;
 use crate::metrics::{Collector, LivePoint, Snapshot};
 use crate::preferences::Preferences;
 use crate::ringbuf::RingBuffer;
 use crate::theme::{build_palette, AccentChoice, Palette, ThemeChoice};
-use crate::{DEJAVU_FONT, DYSLEXIC_FONT, NERD_FONT_MONO, NOTO_SANS_FONT, SARASA_FONT};
+use crate::{DEJAVU_FONT, DYSLEXIC_FONT, NOTO_SANS_FONT, SARASA_FONT};
 
 /// Returns the best available monospace font for a given language's script.
 /// The application font, and the only place it is decided.
@@ -38,8 +38,9 @@ pub(crate) fn font_for_lang(lang: Language) -> iced::Font {
         Language::Ar | Language::Fa => DEJAVU_FONT,
         // Devanagari (Hindi, Marathi) → NotoSans NF
         Language::Hi | Language::Mr => NOTO_SANS_FONT,
-        // Everything else (Latin, Cyrillic, and scripts without coverage) → Iosevka
-        _ => NERD_FONT_MONO,
+        // Everything else (Latin, Cyrillic, and scripts without coverage) has
+        // the font of every Colony program.
+        _ => colony_ui::fonts::glyph_font(),
     }
 }
 
@@ -117,7 +118,10 @@ pub(crate) fn typography_for(language: Language, dyslexic: bool) -> colony_ui::T
         scale: 1.0,
         regular: base,
         medium: base,
-        bold: base,
+        bold: iced::Font {
+            weight: iced::font::Weight::Bold,
+            ..base
+        },
     }
 }
 
@@ -175,24 +179,6 @@ pub(crate) enum EventSeverity {
     Critical,
 }
 
-/// Compute a heartbeat BPM (80–160) based on system load.
-/// Resting heart rate is 80 BPM; CPU and memory usage increase it.
-pub(crate) fn compute_heartbeat_bpm(cpu: f32, mem_pct: f32) -> f32 {
-    (80.0 + cpu * 0.45 + mem_pct * 0.35).clamp(80.0, 160.0)
-}
-
-/// Dynamic saturation: low usage → desaturated, high usage → vivid color
-pub(crate) fn dynamic_color(base: Color, intensity: f32) -> Color {
-    // intensity: 0.0 to 1.0
-    let t = intensity.clamp(0.0, 1.0);
-    let gray = 0.5;
-    Color::from_rgb(
-        gray + (base.r - gray) * (0.3 + 0.7 * t),
-        gray + (base.g - gray) * (0.3 + 0.7 * t),
-        gray + (base.b - gray) * (0.3 + 0.7 * t),
-    )
-}
-
 /// Between 0.7 and 1.0 as `phase` goes round, always 1.0 under reduced motion.
 fn pulse_at(phase: f32, reduced_motion: bool) -> f32 {
     if reduced_motion {
@@ -217,7 +203,16 @@ pub struct Digger {
     pub(crate) process_filter: String,
     pub(crate) process_sort: ProcessSort,
     pub(crate) process_sort_asc: bool,
-    pub(crate) process_grouped: bool,
+    pub(crate) process_kind: ProcessKind,
+    /// The groups whose processes are shown, by key.
+    pub(crate) open_groups: HashSet<String>,
+    pub(crate) picked: Option<Picked>,
+    /// The order of the list when the line was picked: it keeps it until the
+    /// line is let go, so that nothing moves under the pointer.
+    pub(crate) held: Vec<String>,
+    /// Offset and height of the list, to draw only the lines in sight.
+    pub(crate) list_view: (f32, f32),
+    pub(crate) apps: Catalog,
     pub(crate) history_range_idx: usize,
     pub(crate) history_points: Vec<crate::history::HistoryPoint>,
     // Settings
@@ -234,7 +229,6 @@ pub struct Digger {
     pub(crate) language: Language,
     /// Monospace font for the current language's script.
     // New configurable fields
-    pub(crate) process_limit: usize,
     pub(crate) use_dyslexic_font: bool,
     pub(crate) high_contrast: bool,
     pub(crate) reduced_motion: bool,
@@ -246,8 +240,6 @@ pub struct Digger {
     // Status message for user feedback
     pub(crate) status_message: Option<String>,
     // ─── Health & Events ───
-    /// Health score 0–100 (higher is better)
-    pub(crate) health_score: f32,
     /// Recent event log entries (bounded VecDeque, opt #5)
     pub(crate) event_log: VecDeque<LogEvent>,
     /// Previous CPU reading for spike detection
@@ -263,8 +255,6 @@ pub struct Digger {
     pub(crate) anim_cores: Vec<f32>,
     /// Pulse phase for critical alerts (0.0 → 2*PI cycle)
     pub(crate) pulse_phase: f32,
-    /// Heart beat phase (0.0 → 2*PI), advances based on BPM
-    pub(crate) heart_phase: f32,
     /// Previous tab (to detect page transitions)
     pub(crate) prev_tab: Tab,
     /// Previous settings visibility
@@ -275,13 +265,6 @@ pub struct Digger {
     pub(crate) pending_snapshots: Vec<Arc<Snapshot>>,
     /// Opt #10: Timestamp of last DB flush.
     pub(crate) last_db_flush: f64,
-    // ─── Cached UI strings (avoid format! every frame) ───
-    pub(crate) cached_tab_overview: String,
-    pub(crate) cached_tab_processes: String,
-    pub(crate) cached_tab_history: String,
-    pub(crate) cached_tab_events: String,
-    pub(crate) cached_digger_label: String,
-    pub(crate) cached_digger_label_settings: String,
     /// What the shared widgets need to know about Digger's text. They cannot
     /// reach this state, so it is passed in on every call.
     pub(crate) typo: colony_ui::Typography,
@@ -297,7 +280,7 @@ impl Digger {
     pub fn new() -> Self {
         let prefs = Preferences::load();
         let live_max = prefs.live_buffer_size;
-        let mut collector = Collector::with_process_limit(prefs.process_limit);
+        let mut collector = Collector::new();
         let mut history = History::open();
 
         // Collect immediately so the UI never shows "Collecting data..."
@@ -325,17 +308,24 @@ impl Digger {
             current: Some(Arc::clone(&snap)),
             live_buffer,
             live_max,
-            tab: Tab::Overview,
+            tab: Tab::Processes,
             overview_panel: OverviewPanel::Cpu,
             process_filter: String::new(),
             process_sort: match prefs.process_sort.as_str() {
                 "pid" => ProcessSort::Pid,
                 "name" => ProcessSort::Name,
                 "memory" => ProcessSort::Memory,
+                "read" => ProcessSort::Read,
+                "write" => ProcessSort::Write,
                 _ => ProcessSort::Cpu,
             },
             process_sort_asc: prefs.process_sort_asc,
-            process_grouped: prefs.process_grouped,
+            process_kind: ProcessKind::All,
+            open_groups: HashSet::new(),
+            picked: None,
+            held: Vec::new(),
+            list_view: (0.0, 1000.0),
+            apps: Catalog::load(),
             history_range_idx: 0,
             history_points: Vec::new(),
             show_settings: false,
@@ -359,7 +349,6 @@ impl Digger {
                 &prefs.accent,
                 prefs.high_contrast,
             ),
-            process_limit: prefs.process_limit,
             use_dyslexic_font: prefs.use_dyslexic_font,
             high_contrast: prefs.high_contrast,
             reduced_motion: prefs.reduced_motion,
@@ -370,7 +359,6 @@ impl Digger {
             mem_alert_threshold: prefs.mem_alert_threshold,
             status_message: None,
             // Health & events
-            health_score: 100.0,
             event_log: VecDeque::with_capacity(EVENT_LOG_MAX),
             prev_cpu: snap.cpu_usage_global,
             prev_mem_pct: mem_pct,
@@ -379,25 +367,11 @@ impl Digger {
             anim_mem_pct: mem_pct,
             anim_cores: snap.cpu_usage_per_core.clone(),
             pulse_phase: 0.0,
-            heart_phase: 0.0,
-            prev_tab: Tab::Overview,
+            prev_tab: Tab::Processes,
             prev_show_settings: false,
             history_last_reload: 0.0,
             pending_snapshots: Vec::new(),
             last_db_flush: 0.0,
-            // Cached UI strings
-            cached_tab_overview: format!(
-                "{ICON_OVERVIEW}  {}",
-                prefs.language.strings().tab_overview
-            ),
-            cached_tab_processes: format!(
-                "{ICON_PROCESSES}  {}",
-                prefs.language.strings().tab_processes
-            ),
-            cached_tab_history: format!("{ICON_HISTORY}  {}", prefs.language.strings().tab_history),
-            cached_tab_events: format!("{ICON_LOG}  {}", prefs.language.strings().tab_events),
-            cached_digger_label: format!("{ICON_DIGGER} Digger"),
-            cached_digger_label_settings: format!("{ICON_DIGGER} Digger  {ICON_CLOSE}"),
             typo: typography_for(prefs.language, prefs.use_dyslexic_font),
         };
         app.refresh_appearance();
@@ -433,15 +407,6 @@ impl Digger {
         self.language.strings()
     }
 
-    /// Rebuild cached tab strings when language changes.
-    pub(crate) fn rebuild_cached_strings(&mut self) {
-        let t = self.language.strings();
-        self.cached_tab_overview = format!("{ICON_OVERVIEW}  {}", t.tab_overview);
-        self.cached_tab_processes = format!("{ICON_PROCESSES}  {}", t.tab_processes);
-        self.cached_tab_history = format!("{ICON_HISTORY}  {}", t.tab_history);
-        self.cached_tab_events = format!("{ICON_LOG}  {}", t.tab_events);
-    }
-
     pub fn title(&self) -> String {
         String::from("Digger")
     }
@@ -454,11 +419,35 @@ impl Digger {
         }
     }
 
+    /// Whether something on screen is still on its way to its value, or pulses.
+    fn is_animating(&self) -> bool {
+        let Some(snap) = &self.current else {
+            return false;
+        };
+        if self.show_settings || self.tab != Tab::Overview {
+            return false;
+        }
+        let memory = 100.0 * snap.memory_used as f32 / snap.memory_total.max(1) as f32;
+        let far = |shown: f32, real: f32| (shown - real).abs() > 0.1;
+        far(self.anim_cpu, snap.cpu_usage_global)
+            || far(self.anim_mem_pct, memory)
+            || self.anim_cores.len() != snap.cpu_usage_per_core.len()
+            || (self.anim_cores.iter().zip(&snap.cpu_usage_per_core)).any(|(a, b)| far(*a, *b))
+            || !self.reduced_motion
+                && (self.anim_cpu >= self.cpu_alert_threshold
+                    || self.anim_mem_pct >= self.mem_alert_threshold)
+    }
+
     pub fn subscription(&self) -> Subscription<Message> {
         let data_tick = iced::time::every(Duration::from_secs(self.refresh_interval_secs))
             .map(|_| Message::Tick);
-        let anim_tick =
-            iced::time::every(Duration::from_millis(ANIM_TICK_MS)).map(|_| Message::AnimTick);
+        // Every message draws the window again: the 30 a second of an animation
+        // stop as soon as nothing moves any more.
+        let anim_tick = if self.is_animating() {
+            iced::time::every(Duration::from_millis(ANIM_TICK_MS)).map(|_| Message::AnimTick)
+        } else {
+            Subscription::none()
+        };
         // 0.14 dropped the on_key_press helper: listen() yields every keyboard
         // event and the caller picks. Same behaviour, one more line.
         let keys = keyboard::listen().filter_map(|event| match event {
@@ -476,7 +465,6 @@ impl Digger {
             accent: self.accent_color.clone(),
             refresh_interval_secs: self.refresh_interval_secs,
             temp_celsius: self.temp_celsius,
-            process_limit: self.process_limit,
             live_buffer_size: self.live_max,
             retention_hours: self.retention_hours,
             cpu_alert_threshold: self.cpu_alert_threshold,
@@ -486,12 +474,13 @@ impl Digger {
             reduced_motion: self.reduced_motion,
             font_scale: self.font_scale,
             text_scale: self.text_scale,
-            process_grouped: self.process_grouped,
             process_sort: match self.process_sort {
                 ProcessSort::Pid => "pid",
                 ProcessSort::Name => "name",
                 ProcessSort::Cpu => "cpu",
                 ProcessSort::Memory => "memory",
+                ProcessSort::Read => "read",
+                ProcessSort::Write => "write",
             }
             .into(),
             process_sort_asc: self.process_sort_asc,
@@ -504,7 +493,6 @@ impl Digger {
     pub(crate) fn chart_colors(&self) -> ChartColors {
         ChartColors {
             bg: self.pal.panel_bg,
-            border: self.pal.border,
             grid: self.pal.grid,
             label: self.pal.label,
             text: self.pal.text,

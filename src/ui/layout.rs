@@ -31,5 +31,5 @@ pub(crate) const RADIUS_CONTROL: f32 = 8.0;
 pub(crate) const PAD_CARD: [f32; 2] = [10.0, 14.0];
 /// A control or a list row: enough to click, not enough to waste a dashboard.
 pub(crate) const PAD_ROW: [f32; 2] = [6.0, 12.0];
-/// A badge, a chip, a table cell.
-pub(crate) const PAD_TIGHT: [f32; 2] = [4.0, 8.0];
+/// Around a whole page.
+pub(crate) const PAGE: f32 = 18.0;

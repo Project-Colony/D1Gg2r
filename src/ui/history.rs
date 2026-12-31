@@ -1,9 +1,8 @@
 //! The history tab.
 
-use iced::widget::{button, column, container, scrollable, text, Row, Space};
+use iced::widget::{column, container, row, scrollable, text, Row, Space};
 use iced::{Element, Length};
 
-use crate::icons::*;
 use crate::message::*;
 use crate::state::*;
 use crate::ui::layout::*;
@@ -14,79 +13,34 @@ impl Digger {
         let p = &self.pal;
         let t = self.t();
         let cc = self.chart_colors();
-        let label_c = p.label;
-        let accent = p.accent;
 
-        let mut range_btns: Vec<Element<Message>> = Vec::new();
-        range_btns.push(
-            text(format!("{ICON_CLOCK} {}", t.range))
-                .size(self.typo.sz(11))
-                .font(self.typo.regular)
-                .color(label_c)
-                .into(),
-        );
-        range_btns.push(Space::new().width(4).into());
-        for (i, (_, label)) in HISTORY_RANGES.iter().enumerate() {
-            let is_active = self.history_range_idx == i;
-            let color = if is_active { accent } else { label_c };
-            let btn = button(text(*label).size(self.typo.sz(11)).color(color))
-                .on_press(Message::HistoryRangeSelected(i))
-                .style(if is_active {
-                    button::primary
-                } else {
-                    button::secondary
-                })
-                .padding(PAD_ROW);
-            range_btns.push(btn.into());
-        }
-
-        // Export buttons
-        range_btns.push(Space::new().width(Length::Fill).into());
-        range_btns.push(
-            button(
-                text(format!("{ICON_EXPORT} CSV"))
-                    .size(self.typo.sz(11))
-                    .color(label_c),
-            )
-            .on_press(Message::ExportCsv)
-            .style(button::secondary)
-            .padding(PAD_ROW)
-            .into(),
-        );
-        range_btns.push(
-            button(
-                text(format!("{ICON_EXPORT} JSON"))
-                    .size(self.typo.sz(11))
-                    .color(label_c),
-            )
-            .on_press(Message::ExportJson)
-            .style(button::secondary)
-            .padding(PAD_ROW)
-            .into(),
-        );
-
-        let range_row = Row::with_children(range_btns)
-            .spacing(SPACE_XS)
-            .padding(PAD_ROW);
+        let ranges =
+            Row::with_children(HISTORY_RANGES.iter().enumerate().map(|(i, (_, label))| {
+                chip(
+                    *label,
+                    self.history_range_idx == i,
+                    Message::HistoryRangeSelected(i),
+                    p,
+                    &self.typo,
+                )
+            }))
+            .spacing(SPACE_MD);
+        let bar = row![
+            ranges,
+            Space::new().width(Length::Fill),
+            chip("CSV", false, Message::ExportCsv, p, &self.typo),
+            chip("JSON", false, Message::ExportJson, p, &self.typo),
+        ]
+        .spacing(SPACE_MD);
 
         if self.history_points.is_empty() {
-            return panel(
-                column![
-                    range_row,
-                    Space::new().height(20),
-                    container(
-                        text(format!("{ICON_HISTORY} {}", t.no_history_data))
-                            .size(self.typo.sz(13))
-                            .font(self.typo.regular)
-                            .color(label_c)
-                    )
-                    .center_x(Length::Fill),
-                    Space::new().height(20),
-                ]
-                .spacing(SPACE_XS)
-                .into(),
-                p,
-            );
+            let nothing = text(t.no_history_data)
+                .size(self.typo.sz(14))
+                .font(self.typo.regular)
+                .color(p.label);
+            return column![bar, container(nothing).center(Length::Fill)]
+                .padding(PAGE)
+                .into();
         }
 
         const MAX_PTS: usize = 600;
@@ -100,12 +54,12 @@ impl Digger {
             MAX_PTS,
         );
         let cpu_chart = make_chart(ChartCfg {
-            title: format!("{ICON_CPU} {}", t.cpu_history),
-            series: vec![("CPU".into(), p.accent, cpu_data)],
+            title: String::new(),
+            series: vec![(t.cpu.into(), p.accent, cpu_data)],
             y_min: 0.0,
             y_max: 100.0,
             filled: true,
-            height: 140.0,
+            height: 170.0,
             unit: "%".into(),
             colors: cc,
         });
@@ -125,12 +79,12 @@ impl Digger {
             MAX_PTS,
         );
         let mem_chart = make_chart(ChartCfg {
-            title: format!("{ICON_MEMORY} {}", t.memory_history),
-            series: vec![("RAM".into(), p.green, mem_data)],
+            title: String::new(),
+            series: vec![(t.memory.into(), p.green, mem_data)],
             y_min: 0.0,
             y_max: 100.0,
             filled: true,
-            height: 140.0,
+            height: 170.0,
             unit: "%".into(),
             colors: cc,
         });
@@ -164,27 +118,31 @@ impl Digger {
             (rx_kb, tx_kb, " KB/s", hist_max_kb)
         };
         let net_chart = make_chart(ChartCfg {
-            title: format!("{ICON_NETWORK} {}", t.network_history),
+            title: String::new(),
             series: vec![
-                (format!("{ICON_ARROW_DOWN} rx"), p.green, h_rx),
-                (format!("{ICON_ARROW_UP} tx"), p.red, h_tx),
+                (t.receive.into(), p.green, h_rx),
+                (t.send.into(), p.yellow, h_tx),
             ],
             y_min: 0.0,
             y_max: h_ymax,
             filled: true,
-            height: 140.0,
+            height: 170.0,
             unit: h_unit.into(),
             colors: cc,
         });
 
         let content = column![
-            panel(column![range_row, cpu_chart].spacing(SPACE_SM).into(), p),
-            panel(mem_chart, p),
-            panel(net_chart, p),
+            card(t.cpu_history, cpu_chart, p, &self.typo),
+            card(t.memory_history, mem_chart, p, &self.typo),
+            card(t.network_history, net_chart, p, &self.typo),
         ]
-        .spacing(SPACE_XS)
-        .padding(4);
-
-        scrollable(content).into()
+        .spacing(SPACE_LG);
+        column![
+            bar,
+            scrollable(content).direction(thin()).height(Length::Fill)
+        ]
+        .spacing(SPACE_LG)
+        .padding(PAGE)
+        .into()
     }
 }
