@@ -2,8 +2,6 @@ use iced::mouse;
 use iced::widget::canvas::{self, Event, Frame, Geometry, Path, Stroke, Text};
 use iced::{Color, Point, Rectangle, Renderer, Size, Theme};
 
-use crate::{NERD_FONT, NERD_FONT_MONO};
-
 /// Hover state: stores the snapped data-point index (not raw pixel).
 #[derive(Debug, Clone, Default)]
 pub struct ChartState {
@@ -15,7 +13,6 @@ pub struct ChartState {
 #[derive(Debug, Clone, Copy)]
 pub struct ChartColors {
     pub bg: Color,
-    pub border: Color,
     pub grid: Color,
     pub label: Color,
     pub text: Color,
@@ -32,8 +29,6 @@ pub struct LineChart {
     /// Unit suffix for the tooltip (e.g. "%", " B/s", "°C").
     pub unit: String,
     pub colors: ChartColors,
-    /// Whether to draw a horizontal average line for each series.
-    pub show_avg: bool,
 }
 
 impl LineChart {
@@ -127,32 +122,18 @@ impl<Message: 'static> canvas::Program<Message> for LineChart {
             return vec![frame.into_geometry()];
         }
 
-        // Background with subtle rounded appearance
-        let bg = Path::rectangle(Point::ORIGIN, bounds.size());
-        frame.fill(&bg, c.bg);
-
-        // Softer border
-        let border = Path::rectangle(
-            Point::new(0.5, 0.5),
-            Size::new(bounds.width - 1.0, bounds.height - 1.0),
-        );
-        frame.stroke(
-            &border,
-            Stroke::default().with_color(c.border).with_width(0.5),
-        );
-
         // Title
         let mut title_text = Text::from(self.title.clone());
         title_text.position = Point::new(pad_left, 3.0);
         title_text.color = c.text;
         title_text.size = 12.0.into();
-        title_text.font = NERD_FONT;
+        title_text.font = colony_ui::fonts::glyph_font();
         frame.fill_text(title_text);
 
         // Y-axis labels + grid — nice round tick values
         let y_range = self.y_max - self.y_min;
         if y_range > 0.0 {
-            let step = nice_tick_step(y_range, 10);
+            let step = nice_tick_step(y_range, 5);
             let first_tick = (self.y_min / step).ceil() * step;
             let mut val = first_tick;
             while val <= self.y_max + step * 0.001 {
@@ -168,10 +149,10 @@ impl<Message: 'static> canvas::Program<Message> for LineChart {
                     format!("{val:.1}")
                 };
                 let mut label = Text::from(label_str);
-                label.position = Point::new(4.0, y - 5.0);
+                label.position = Point::new(0.0, y - 6.0);
                 label.color = c.label;
                 label.size = 10.0.into();
-                label.font = NERD_FONT_MONO;
+                label.font = colony_ui::fonts::glyph_font();
                 frame.fill_text(label);
 
                 val += step;
@@ -225,53 +206,7 @@ impl<Message: 'static> canvas::Program<Message> for LineChart {
                 }
             }
             let path = builder.build();
-            // Glow pass: thicker, semi-transparent
-            let glow_color = Color::from_rgba(color.r, color.g, color.b, 0.2);
-            frame.stroke(
-                &path,
-                Stroke::default().with_color(glow_color).with_width(4.0),
-            );
-            // Main line
-            frame.stroke(&path, Stroke::default().with_color(*color).with_width(1.8));
-        }
-
-        // Average line (dashed appearance via dotted segments)
-        if self.show_avg {
-            for (_label, color, data) in &self.series {
-                if data.is_empty() {
-                    continue;
-                }
-                let avg_val = data.iter().sum::<f32>() / data.len() as f32;
-                let normalized = if y_range > 0.0 {
-                    (avg_val - self.y_min) / y_range
-                } else {
-                    0.5
-                };
-                let y = pad_top + chart_h * (1.0 - normalized);
-                // Draw dashed line (alternating segments)
-                let dash_len = 6.0;
-                let gap_len = 4.0;
-                let mut x = pad_left;
-                while x < pad_left + chart_w {
-                    let end = (x + dash_len).min(pad_left + chart_w);
-                    let seg = Path::line(Point::new(x, y), Point::new(end, y));
-                    frame.stroke(
-                        &seg,
-                        Stroke::default()
-                            .with_color(Color::from_rgba(color.r, color.g, color.b, 0.5))
-                            .with_width(1.0),
-                    );
-                    x += dash_len + gap_len;
-                }
-                // Small avg label
-                let avg_str = format!("avg {avg_val:.1}");
-                let mut avg_text = Text::from(avg_str);
-                avg_text.position = Point::new(pad_left + chart_w - 52.0, y - 12.0);
-                avg_text.color = Color::from_rgba(color.r, color.g, color.b, 0.6);
-                avg_text.size = 9.0.into();
-                avg_text.font = NERD_FONT_MONO;
-                frame.fill_text(avg_text);
-            }
+            frame.stroke(&path, Stroke::default().with_color(*color).with_width(2.0));
         }
 
         // Hover: snap to data-point index
@@ -349,7 +284,7 @@ impl<Message: 'static> canvas::Program<Message> for LineChart {
                     tt.position = Point::new(tx, tooltip_y);
                     tt.color = *color;
                     tt.size = 11.0.into();
-                    tt.font = NERD_FONT_MONO;
+                    tt.font = colony_ui::fonts::glyph_font();
                     frame.fill_text(tt);
                     tooltip_y += 20.0;
                 }
@@ -370,7 +305,7 @@ impl<Message: 'static> canvas::Program<Message> for LineChart {
                 lt.position = Point::new(lx + 8.0, ly - 2.0);
                 lt.color = c.label;
                 lt.size = 10.0.into();
-                lt.font = NERD_FONT_MONO;
+                lt.font = colony_ui::fonts::glyph_font();
                 frame.fill_text(lt);
             }
         }

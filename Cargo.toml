@@ -14,7 +14,7 @@ rust-version = "1.100"
 [dependencies]
 # Shared palettes, accents, labels and the Colony/<Program>/ filesystem layout.
 colony-ui = "0.1.6"
-iced = { version = "0.14.0", features = ["canvas", "tokio", "image"] }
+iced = { version = "0.14.0", features = ["canvas", "tokio", "image", "svg"] }
 # The feature list is sysinfo 0.39's default set. 0.40 adds "gpu" to the
 # defaults, which makes refresh_all() also query per-process GPU usage.
 sysinfo = { version = "0.40.4", default-features = false, features = [

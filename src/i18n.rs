@@ -424,6 +424,9 @@ pub struct Strings {
 
     // ─── Processes tab ───
     pub filter: &'static str,
+    pub name: &'static str,
+    pub end_process: &'static str,
+    pub performance: &'static str,
     pub search: &'static str,
     pub grouped: &'static str,
     pub all: &'static str,
@@ -455,8 +458,6 @@ pub struct Strings {
     pub fahrenheit: &'static str,
     pub monitoring: &'static str,
     pub monitoring_desc: &'static str,
-    pub process_limit: &'static str,
-    pub process_limit_desc: &'static str,
     pub history_buffer: &'static str,
     pub history_buffer_desc: &'static str,
     pub history_retention: &'static str,
@@ -521,7 +522,6 @@ pub struct Strings {
     pub framework: &'static str,
     pub license: &'static str,
     pub ui_font: &'static str,
-    pub mono_font: &'static str,
     pub dyslexic_font_label: &'static str,
     pub nerd_fonts: &'static str,
     pub system_information: &'static str,
@@ -545,6 +545,9 @@ pub struct Strings {
 // ─── ENGLISH (base) ─────────────────────────────────────────────────
 
 static EN: Strings = Strings {
+    name: "Name",
+    end_process: "End process",
+    performance: "Performance",
     tab_overview: "Overview",
     tab_processes: "Processes",
     tab_history: "History",
@@ -566,7 +569,7 @@ static EN: Strings = Strings {
     utilization: "Utilization",
     processes: "Processes",
     uptime: "Uptime",
-    load_avg: "Load avg:",
+    load_avg: "Load avg",
     in_use: "In use",
     available: "Available",
     usage: "Usage",
@@ -586,9 +589,9 @@ static EN: Strings = Strings {
     io_throughput: "I/O throughput",
     read: "Read",
     write: "Write",
-    used: "used",
-    free: "free",
-    total: "total",
+    used: "Used",
+    free: "Free",
+    total: "Total",
     file_system: "File system",
     mount_point: "Mount point",
     device: "Device",
@@ -609,7 +612,7 @@ static EN: Strings = Strings {
     power: "Power",
     temperature: "Temperature",
     filter: "Filter:",
-    search: "search...",
+    search: "Search...",
     grouped: "Grouped",
     all: "All",
     applications: "Applications",
@@ -634,8 +637,6 @@ static EN: Strings = Strings {
     fahrenheit: "Fahrenheit",
     monitoring: "Monitoring",
     monitoring_desc: "Configure data collection and display preferences.",
-    process_limit: "Process limit",
-    process_limit_desc: "Maximum processes shown in the list.",
     history_buffer: "History buffer",
     history_buffer_desc: "Number of live data points kept in memory.",
     history_retention: "History retention",
@@ -695,7 +696,6 @@ static EN: Strings = Strings {
     framework: "Framework",
     license: "License",
     ui_font: "UI font",
-    mono_font: "Mono font",
     dyslexic_font_label: "Dyslexic font",
     nerd_fonts: "Nerd Fonts",
     system_information: "System information",
@@ -728,6 +728,9 @@ macro_rules! lang {
 
 // ─── FRENCH ─────────────────────────────────────────────────────────
 lang!(FR {
+    name: "Nom",
+    end_process: "Arrêter",
+    performance: "Performances",
     tab_overview: "Vue d'ensemble",
     tab_processes: "Processus",
     tab_history: "Historique",
@@ -749,7 +752,7 @@ lang!(FR {
     utilization: "Utilisation",
     processes: "Processus",
     uptime: "Temps de fonctionnement",
-    load_avg: "Charge moy. :",
+    load_avg: "Charge moy.",
     in_use: "Utilisée",
     available: "Disponible",
     usage: "Utilisation",
@@ -769,9 +772,9 @@ lang!(FR {
     io_throughput: "Débit E/S",
     read: "Lecture",
     write: "Écriture",
-    used: "utilisé",
-    free: "libre",
-    total: "total",
+    used: "Utilisé",
+    free: "Libre",
+    total: "Total",
     file_system: "Système de fichiers",
     mount_point: "Point de montage",
     device: "Périphérique",
@@ -792,7 +795,7 @@ lang!(FR {
     power: "Puissance",
     temperature: "Température",
     filter: "Filtre :",
-    search: "rechercher...",
+    search: "Rechercher...",
     grouped: "Groupé",
     all: "Tout",
     applications: "Applications",
@@ -817,8 +820,6 @@ lang!(FR {
     fahrenheit: "Fahrenheit",
     monitoring: "Surveillance",
     monitoring_desc: "Configurer la collecte de données et les préférences d'affichage.",
-    process_limit: "Limite de processus",
-    process_limit_desc: "Nombre maximum de processus affichés.",
     history_buffer: "Tampon d'historique",
     history_buffer_desc: "Nombre de points de données en mémoire.",
     history_retention: "Rétention de l'historique",
@@ -878,7 +879,6 @@ lang!(FR {
     framework: "Framework",
     license: "Licence",
     ui_font: "Police UI",
-    mono_font: "Police mono",
     dyslexic_font_label: "Police dyslexie",
     nerd_fonts: "Nerd Fonts",
     system_information: "Informations système",
@@ -897,6 +897,9 @@ lang!(FR {
 
 // ─── SPANISH ────────────────────────────────────────────────────────
 lang!(ES {
+    name: "Nombre",
+    end_process: "Finalizar proceso",
+    performance: "Rendimiento",
     tab_overview: "Resumen",
     tab_processes: "Procesos",
     tab_history: "Historial",
@@ -916,7 +919,7 @@ lang!(ES {
     utilization: "Utilización",
     processes: "Procesos",
     uptime: "Tiempo activo",
-    load_avg: "Carga prom.:",
+    load_avg: "Carga prom.",
     in_use: "En uso",
     available: "Disponible",
     usage: "Uso",
@@ -935,9 +938,9 @@ lang!(ES {
     io_throughput: "Rendimiento E/S",
     read: "Lectura",
     write: "Escritura",
-    used: "usado",
-    free: "libre",
-    total: "total",
+    used: "Usado",
+    free: "Libre",
+    total: "Total",
     file_system: "Sistema de archivos",
     mount_point: "Punto de montaje",
     device: "Dispositivo",
@@ -957,7 +960,7 @@ lang!(ES {
     power: "Potencia",
     temperature: "Temperatura",
     filter: "Filtro:",
-    search: "buscar...",
+    search: "Buscar...",
     grouped: "Agrupado",
     all: "Todo",
     applications: "Aplicaciones",
@@ -980,8 +983,6 @@ lang!(ES {
     temperature_unit: "Unidad de temperatura",
     monitoring: "Monitoreo",
     monitoring_desc: "Configurar la recolección de datos y preferencias de visualización.",
-    process_limit: "Límite de procesos",
-    process_limit_desc: "Máximo de procesos mostrados en la lista.",
     history_buffer: "Búfer de historial",
     history_buffer_desc: "Puntos de datos en vivo en memoria.",
     history_retention: "Retención del historial",
@@ -1033,6 +1034,9 @@ lang!(ES {
 
 // ─── PORTUGUESE ─────────────────────────────────────────────────────
 lang!(PT {
+    name: "Nome",
+    end_process: "Finalizar processo",
+    performance: "Desempenho",
     tab_overview: "Visão geral",
     tab_processes: "Processos",
     tab_history: "Histórico",
@@ -1068,9 +1072,9 @@ lang!(PT {
     io_throughput: "Rendimento E/S",
     read: "Leitura",
     write: "Escrita",
-    used: "usado",
-    free: "livre",
-    total: "total",
+    used: "Usado",
+    free: "Livre",
+    total: "Total",
     file_system: "Sistema de ficheiros",
     mount_point: "Ponto de montagem",
     device: "Dispositivo",
@@ -1090,7 +1094,7 @@ lang!(PT {
     power: "Potência",
     temperature: "Temperatura",
     filter: "Filtro:",
-    search: "pesquisar...",
+    search: "Pesquisar...",
     grouped: "Agrupado",
     all: "Tudo",
     applications: "Aplicações",
@@ -1113,8 +1117,6 @@ lang!(PT {
     temperature_unit: "Unidade de temperatura",
     monitoring: "Monitorização",
     monitoring_desc: "Configurar recolha de dados e preferências de exibição.",
-    process_limit: "Limite de processos",
-    process_limit_desc: "Máximo de processos mostrados na lista.",
     display: "Ecrã",
     display_desc: "Opções de interface e disposição.",
     data: "Dados",
@@ -1156,6 +1158,9 @@ lang!(PT {
 
 // ─── GERMAN ─────────────────────────────────────────────────────────
 lang!(DE {
+    name: "Name",
+    end_process: "Prozess beenden",
+    performance: "Leistung",
     tab_overview: "Übersicht",
     tab_processes: "Prozesse",
     tab_history: "Verlauf",
@@ -1174,7 +1179,7 @@ lang!(DE {
     utilization: "Auslastung",
     processes: "Prozesse",
     uptime: "Betriebszeit",
-    load_avg: "Last Durchschn.:",
+    load_avg: "Last Durchschn.",
     in_use: "Belegt",
     available: "Verfügbar",
     usage: "Nutzung",
@@ -1193,9 +1198,9 @@ lang!(DE {
     io_throughput: "E/A-Durchsatz",
     read: "Lesen",
     write: "Schreiben",
-    used: "belegt",
-    free: "frei",
-    total: "gesamt",
+    used: "Belegt",
+    free: "Frei",
+    total: "Gesamt",
     file_system: "Dateisystem",
     mount_point: "Einhängepunkt",
     device: "Gerät",
@@ -1215,7 +1220,7 @@ lang!(DE {
     power: "Leistung",
     temperature: "Temperatur",
     filter: "Filter:",
-    search: "suchen...",
+    search: "Suchen...",
     grouped: "Gruppiert",
     all: "Alle",
     applications: "Anwendungen",
@@ -1238,8 +1243,6 @@ lang!(DE {
     temperature_unit: "Temperatureinheit",
     monitoring: "Überwachung",
     monitoring_desc: "Datenerfassung und Anzeigeeinstellungen konfigurieren.",
-    process_limit: "Prozesslimit",
-    process_limit_desc: "Maximale Anzahl angezeigter Prozesse.",
     history_buffer: "Verlaufspuffer",
     history_buffer_desc: "Anzahl der Live-Datenpunkte im Speicher.",
     history_retention: "Verlaufsaufbewahrung",
@@ -1289,6 +1292,9 @@ lang!(DE {
 
 // ─── ITALIAN ────────────────────────────────────────────────────────
 lang!(IT {
+    name: "Nome",
+    end_process: "Termina processo",
+    performance: "Prestazioni",
     tab_overview: "Panoramica",
     tab_processes: "Processi",
     tab_history: "Cronologia",
@@ -1324,9 +1330,9 @@ lang!(IT {
     io_throughput: "Throughput I/O",
     read: "Lettura",
     write: "Scrittura",
-    used: "usato",
-    free: "libero",
-    total: "totale",
+    used: "Usato",
+    free: "Libero",
+    total: "Totale",
     file_system: "File system",
     mount_point: "Punto di montaggio",
     device: "Dispositivo",
@@ -1343,7 +1349,7 @@ lang!(IT {
     power: "Potenza",
     temperature: "Temperatura",
     filter: "Filtro:",
-    search: "cerca...",
+    search: "Cerca...",
     grouped: "Raggruppato",
     all: "Tutto",
     applications: "Applicazioni",
@@ -1391,6 +1397,9 @@ lang!(IT {
 
 // ─── DUTCH ──────────────────────────────────────────────────────────
 lang!(NL {
+    name: "Naam",
+    end_process: "Proces beëindigen",
+    performance: "Prestaties",
     tab_overview: "Overzicht",
     tab_processes: "Processen",
     tab_history: "Geschiedenis",
@@ -1425,9 +1434,9 @@ lang!(NL {
     io_throughput: "I/O-doorvoer",
     read: "Lezen",
     write: "Schrijven",
-    used: "gebruikt",
-    free: "vrij",
-    total: "totaal",
+    used: "Gebruikt",
+    free: "Vrij",
+    total: "Totaal",
     file_system: "Bestandssysteem",
     mount_point: "Koppelpunt",
     device: "Apparaat",
@@ -1441,7 +1450,7 @@ lang!(NL {
     no_gpu: "Geen GPU gedetecteerd.",
     temperature: "Temperatuur",
     filter: "Filter:",
-    search: "zoeken...",
+    search: "Zoeken...",
     grouped: "Gegroepeerd",
     all: "Alles",
     applications: "Toepassingen",
@@ -1489,6 +1498,9 @@ lang!(NL {
 
 // ─── RUSSIAN ────────────────────────────────────────────────────────
 lang!(RU {
+    name: "Имя",
+    end_process: "Завершить процесс",
+    performance: "Производительность",
     tab_overview: "Обзор",
     tab_processes: "Процессы",
     tab_history: "История",
@@ -1524,9 +1536,9 @@ lang!(RU {
     io_throughput: "Пропускная способность В/В",
     read: "Чтение",
     write: "Запись",
-    used: "использовано",
-    free: "свободно",
-    total: "всего",
+    used: "Использовано",
+    free: "Свободно",
+    total: "Всего",
     file_system: "Файловая система",
     mount_point: "Точка монтирования",
     device: "Устройство",
@@ -1541,7 +1553,7 @@ lang!(RU {
     no_gpu: "GPU не обнаружен.",
     temperature: "Температура",
     filter: "Фильтр:",
-    search: "поиск...",
+    search: "Поиск...",
     grouped: "Группировка",
     all: "Все",
     applications: "Приложения",
@@ -1592,6 +1604,9 @@ lang!(RU {
 
 // ─── CHINESE SIMPLIFIED ─────────────────────────────────────────────
 lang!(ZH_CN {
+    name: "名称",
+    end_process: "结束进程",
+    performance: "性能",
     tab_overview: "概览",
     tab_processes: "进程",
     tab_history: "历史",
@@ -1697,6 +1712,9 @@ lang!(ZH_CN {
 
 // ─── CHINESE TRADITIONAL ────────────────────────────────────────────
 lang!(ZH_TW {
+    name: "名稱",
+    end_process: "結束處理程序",
+    performance: "效能",
     tab_overview: "概覽",
     tab_processes: "程序",
     tab_history: "歷史",
@@ -1750,6 +1768,9 @@ lang!(ZH_TW {
 
 // ─── JAPANESE ───────────────────────────────────────────────────────
 lang!(JA {
+    name: "名前",
+    end_process: "プロセスを終了",
+    performance: "パフォーマンス",
     tab_overview: "概要",
     tab_processes: "プロセス",
     tab_history: "履歴",
@@ -1807,6 +1828,9 @@ lang!(JA {
 
 // ─── KOREAN ─────────────────────────────────────────────────────────
 lang!(KO {
+    name: "이름",
+    end_process: "프로세스 끝내기",
+    performance: "성능",
     tab_overview: "개요",
     tab_processes: "프로세스",
     tab_history: "기록",
@@ -1864,6 +1888,9 @@ lang!(KO {
 
 // ─── ARABIC ─────────────────────────────────────────────────────────
 lang!(AR {
+    name: "الاسم",
+    end_process: "إنهاء العملية",
+    performance: "الأداء",
     tab_overview: "نظرة عامة",
     tab_processes: "العمليات",
     tab_history: "السجل",
@@ -1912,6 +1939,9 @@ lang!(AR {
 
 // ─── HINDI ──────────────────────────────────────────────────────────
 lang!(HI {
+    name: "नाम",
+    end_process: "प्रक्रिया समाप्त करें",
+    performance: "प्रदर्शन",
     tab_overview: "अवलोकन",
     tab_processes: "प्रक्रियाएं",
     tab_history: "इतिहास",
@@ -2031,6 +2061,9 @@ lang!(MR {
 });
 
 lang!(TR {
+    name: "Ad",
+    end_process: "İşlemi sonlandır",
+    performance: "Performans",
     tab_overview: "Genel Bakış",
     tab_processes: "İşlemler",
     tab_history: "Geçmiş",
@@ -2048,7 +2081,7 @@ lang!(TR {
     in_use: "Kullanımda",
     available: "Kullanılabilir",
     filter: "Filtre:",
-    search: "ara...",
+    search: "Ara...",
     grouped: "Gruplu",
     all: "Tümü",
     applications: "Uygulamalar",
@@ -2073,6 +2106,9 @@ lang!(TR {
 });
 
 lang!(PL {
+    name: "Nazwa",
+    end_process: "Zakończ proces",
+    performance: "Wydajność",
     tab_overview: "Przegląd",
     tab_processes: "Procesy",
     tab_history: "Historia",
@@ -2090,7 +2126,7 @@ lang!(PL {
     in_use: "W użyciu",
     available: "Dostępne",
     filter: "Filtr:",
-    search: "szukaj...",
+    search: "Szukaj...",
     grouped: "Grupowane",
     all: "Wszystkie",
     applications: "Aplikacje",
@@ -2115,6 +2151,9 @@ lang!(PL {
 });
 
 lang!(UK {
+    name: "Назва",
+    end_process: "Завершити процес",
+    performance: "Продуктивність",
     tab_overview: "Огляд",
     tab_processes: "Процеси",
     tab_history: "Історія",
@@ -2131,7 +2170,7 @@ lang!(UK {
     in_use: "Використовується",
     available: "Доступно",
     filter: "Фільтр:",
-    search: "пошук...",
+    search: "Пошук...",
     grouped: "Згруповано",
     all: "Усі",
     applications: "Застосунки",

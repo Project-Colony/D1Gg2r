@@ -2,9 +2,10 @@ use std::collections::{HashMap, HashSet};
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Instant;
 use sysinfo::{
     Components, CpuRefreshKind, Disks, MemoryRefreshKind, Networks, ProcessRefreshKind,
-    RefreshKind, System,
+    RefreshKind, System, UpdateKind,
 };
 
 /// Static system information that never changes at runtime.
@@ -92,6 +93,8 @@ pub struct ProcessInfo {
     pub pid: u32,
     pub parent_pid: Option<u32>,
     pub name: String,
+    /// The file it runs. `None` for a process of somebody else.
+    pub exe: Option<String>,
     pub cmd: Vec<String>,
     pub cpu_usage: f32,
     pub memory_bytes: u64,
@@ -102,6 +105,9 @@ pub struct ProcessInfo {
     pub thread_count: u32,
     /// Process status: R(unning), S(leeping), Z(ombie), D(isk-wait), etc.
     pub status: char,
+    /// Bytes a second, since the reading before.
+    pub disk_read: u64,
+    pub disk_write: u64,
 }
 
 pub struct Collector {
@@ -111,10 +117,9 @@ pub struct Collector {
     components: Components,
     /// Cached set of desktop app binary names (loaded once at startup).
     desktop_app_names: HashSet<String>,
-    /// Configurable process list limit.
-    process_limit: usize,
     /// Cached system info (doesn't change at runtime, shared via Arc).
     pub sys_info: Arc<SystemInfo>,
+    last_reading: Option<Instant>,
     /// Tick counter — used to skip expensive refreshes on most ticks.
     tick_count: u64,
     /// Cached disk info (disks rarely change).
@@ -545,7 +550,7 @@ fn get_system_pids(procs: &[(u32, String, String)]) -> HashSet<u32> {
 }
 
 impl Collector {
-    pub fn with_process_limit(limit: usize) -> Self {
+    pub fn new() -> Self {
         // sysinfo 0.40 constructors return Result, but only fail with
         // Unsupported on targets Digger does not build for (iOS, the
         // apple-sandbox feature): Linux, Windows and macOS always get Ok.
@@ -586,8 +591,8 @@ impl Collector {
             components: Components::new_with_refreshed_list()
                 .expect("sysinfo supports this platform"),
             desktop_app_names,
-            process_limit: limit,
             sys_info,
+            last_reading: None,
             tick_count: 0,
             cached_disks,
             disks_last_refresh: 0,
@@ -606,10 +611,17 @@ impl Collector {
         };
 
         // Opt #1: Only refresh process fields we need (cpu, memory, disk usage).
+        // The last three do not change: they are read once for each new process.
+        // Without them, every process started after Digger belonged to root.
         let proc_refresh = ProcessRefreshKind::nothing()
             .with_cpu()
             .with_memory()
-            .with_disk_usage();
+            .with_disk_usage()
+            .with_exe(UpdateKind::OnlyIfNotSet)
+            .with_cmd(UpdateKind::OnlyIfNotSet)
+            .with_user(UpdateKind::OnlyIfNotSet);
+        let since = self.last_reading.replace(Instant::now());
+        let seconds = since.map_or(1.0, |t| t.elapsed().as_secs_f64()).max(0.1);
 
         self.sys.refresh_specifics(
             RefreshKind::nothing()
@@ -742,7 +754,7 @@ impl Collector {
         #[cfg(target_os = "windows")]
         let system_pids = get_system_pids(&all_procs);
 
-        let mut processes: Vec<ProcessInfo> = self
+        let processes: Vec<ProcessInfo> = self
             .sys
             .processes()
             .values()
@@ -799,10 +811,15 @@ impl Collector {
                     }
                 };
 
+                let disk = p.disk_usage();
+                let per_second = |bytes: u64| (bytes as f64 / seconds) as u64;
                 ProcessInfo {
                     pid: pid_u32,
                     parent_pid: p.parent().map(|pid| pid.as_u32()),
                     name,
+                    exe: p.exe().map(|e| e.to_string_lossy().into_owned()),
+                    disk_read: per_second(disk.read_bytes),
+                    disk_write: per_second(disk.written_bytes),
                     cmd: p
                         .cmd()
                         .iter()
@@ -818,23 +835,6 @@ impl Collector {
                 }
             })
             .collect();
-
-        // Use partial sort: only find top N by CPU usage instead of sorting everything.
-        let limit = self.process_limit.min(processes.len());
-        if limit < processes.len() {
-            processes.select_nth_unstable_by(limit, |a, b| {
-                b.cpu_usage
-                    .partial_cmp(&a.cpu_usage)
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            });
-            processes.truncate(limit);
-        }
-        // Sort the top N for display
-        processes.sort_by(|a, b| {
-            b.cpu_usage
-                .partial_cmp(&a.cpu_usage)
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
 
         let now = chrono::Utc::now().timestamp_millis() as f64 / 1000.0;
 
@@ -1099,12 +1099,5 @@ mod tests {
             assert!(loaded.contains("firefox"));
             assert!(loaded.contains("code"));
         }
-    }
-
-    #[test]
-    fn test_process_limit() {
-        // Verify the limit field is stored correctly
-        let collector = Collector::with_process_limit(50);
-        assert_eq!(collector.process_limit, 50);
     }
 }

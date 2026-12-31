@@ -1,8 +1,5 @@
 //! Nerd Font icon constants used throughout the UI.
 
-pub const ICON_DIGGER: &str = "\u{f0ad}"; // nf-fa-wrench
-pub const ICON_OVERVIEW: &str = "\u{f0e4}"; // nf-fa-tachometer
-pub const ICON_PROCESSES: &str = "\u{f085}"; // nf-fa-cogs
 pub const ICON_HISTORY: &str = "\u{f1da}"; // nf-fa-history
 pub const ICON_CPU: &str = "\u{f2db}"; // nf-fa-microchip
 pub const ICON_MEMORY: &str = "\u{f538}"; // nf-fa-memory
@@ -32,13 +29,11 @@ pub const ICON_TOGGLE_OFF: &str = "\u{f204}"; // nf-fa-toggle-off
 pub const ICON_CHECK: &str = "\u{f00c}"; // nf-fa-check
 pub const ICON_CHEVRON_RIGHT: &str = "\u{f054}"; // nf-fa-chevron-right
 pub const ICON_CHEVRON_DOWN: &str = "\u{f078}"; // nf-fa-chevron-down
-pub const ICON_SEPARATOR: &str = "\u{2502}"; // box-drawing vertical
 pub const ICON_DASH: &str = "\u{2500}"; // box-drawing horizontal
 pub const ICON_BULLET: &str = "\u{2022}"; // bullet
 pub const ICON_EXPORT: &str = "\u{f019}"; // nf-fa-download
 pub const ICON_WARNING: &str = "\u{f071}"; // nf-fa-exclamation-triangle
 pub const ICON_KILL: &str = "\u{f00d}"; // nf-fa-times (reuse)
-pub const ICON_HEART: &str = "\u{f004}"; // nf-fa-heart
 pub const ICON_BOLT: &str = "\u{f0e7}"; // nf-fa-bolt
 pub const ICON_THREAD: &str = "\u{f126}"; // nf-fa-code-fork
 pub const ICON_LOG: &str = "\u{f0ca}"; // nf-fa-list-ul

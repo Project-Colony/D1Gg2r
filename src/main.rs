@@ -1,9 +1,11 @@
 #![windows_subsystem = "windows"]
 
 pub mod app;
+mod apps;
 mod chart;
 mod gauge;
 mod gpu;
+mod groups;
 mod history;
 pub mod i18n;
 pub mod icons;
@@ -21,27 +23,6 @@ use state::Digger;
 /// `<config>/Colony/Digger/`, `<data>/Colony/Digger/`, `<cache>/Colony/Digger/`.
 /// Capitalised, because the layout is shared with the launcher's own listing.
 pub const PROGRAM: &str = "Digger";
-
-// ─── Iosevka Nerd Font (default Latin/symbols) ─────────────────────
-pub const NERD_FONT_BYTES: &[u8] =
-    include_bytes!("ui/assets/fonts/IosevkaNerdFont/IosevkaNerdFontPropo-Regular.ttf");
-
-pub const NERD_FONT_MONO_BYTES: &[u8] =
-    include_bytes!("ui/assets/fonts/IosevkaNerdFont/IosevkaNerdFontMono-Regular.ttf");
-
-pub const NERD_FONT: iced::Font = iced::Font {
-    family: iced::font::Family::Name("Iosevka Nerd Font Propo"),
-    weight: iced::font::Weight::Normal,
-    stretch: iced::font::Stretch::Normal,
-    style: iced::font::Style::Normal,
-};
-
-pub const NERD_FONT_MONO: iced::Font = iced::Font {
-    family: iced::font::Family::Name("Iosevka Nerd Font Mono"),
-    weight: iced::font::Weight::Normal,
-    stretch: iced::font::Stretch::Normal,
-    style: iced::font::Style::Normal,
-};
 
 // ─── Sarasa Mono Nerd Font (CJK: Chinese/Japanese/Korean) ──────────
 pub const SARASA_FONT_BYTES: &[u8] =
@@ -129,12 +110,15 @@ fn main() -> iced::Result {
         iced::window::icon::from_file_data(include_bytes!("../assets/icons/icon.png"), None).ok();
 
     // 0.14 takes the state constructor first; the title is a builder step.
-    iced::application(Digger::new, Digger::update, Digger::view)
+    colony_ui::fonts::BYTES
+        .into_iter()
+        .fold(
+            iced::application(Digger::new, Digger::update, Digger::view),
+            |app, font| app.font(font),
+        )
         .title(Digger::title)
         .subscription(Digger::subscription)
         .theme(Digger::theme)
-        .font(NERD_FONT_BYTES)
-        .font(NERD_FONT_MONO_BYTES)
         .font(SARASA_FONT_BYTES)
         .font(DEJAVU_FONT_BYTES)
         .font(DEJAVU_MONO_FONT_BYTES)
@@ -142,7 +126,7 @@ fn main() -> iced::Result {
         .font(NOTO_MONO_FONT_BYTES)
         .font(NOTO_SANS_FONT_BYTES)
         .font(DYSLEXIC_FONT_BYTES)
-        .default_font(NERD_FONT)
+        .default_font(colony_ui::ui_font())
         .window(iced::window::Settings {
             icon,
             size: (950.0, 680.0).into(),

@@ -28,22 +28,13 @@ impl Digger {
 
         let mut rate_btns: Vec<Element<Message>> = Vec::new();
         for &secs in REFRESH_OPTIONS {
-            let is_active = self.refresh_interval_secs == secs;
-            let color = if is_active { accent } else { label_c };
-            let btn = button(
-                text(format!("{secs}s"))
-                    .size(self.typo.sz(11))
-                    .font(self.typo.regular)
-                    .color(color),
-            )
-            .on_press(Message::SetRefreshInterval(secs))
-            .style(if is_active {
-                button::primary
-            } else {
-                button::secondary
-            })
-            .padding(PAD_ROW);
-            rate_btns.push(btn.into());
+            rate_btns.push(chip(
+                format!("{secs} s"),
+                self.refresh_interval_secs == secs,
+                Message::SetRefreshInterval(secs),
+                p,
+                &self.typo,
+            ));
         }
 
         let refresh_row = row![
@@ -108,27 +99,6 @@ impl Digger {
             column![refresh_row, Space::new().height(12), temp_row,].into(),
         );
 
-        let process_limit_row = row![
-            column![
-                text(t.process_limit)
-                    .size(self.typo.sz(12))
-                    .font(self.typo.regular)
-                    .color(text_c),
-                text(t.process_limit_desc)
-                    .size(self.typo.sz(10))
-                    .font(self.typo.regular)
-                    .color(label_c),
-            ]
-            .spacing(SPACE_2XS)
-            .width(Length::FillPortion(2)),
-            text(format!("{}", self.process_limit))
-                .size(self.typo.sz(12))
-                .font(self.typo.regular)
-                .color(accent),
-        ]
-        .align_y(Alignment::Center)
-        .spacing(SPACE_LG);
-
         let history_points_row = row![
             column![
                 text(t.history_buffer)
@@ -176,7 +146,6 @@ impl Digger {
             t.display,
             t.display_desc,
             column![
-                process_limit_row,
                 Space::new().height(12),
                 history_points_row,
                 Space::new().height(12),
@@ -241,16 +210,14 @@ impl Digger {
             self.cpu_alert_threshold,
             &[70.0, 80.0, 90.0, 95.0],
             Message::SetCpuAlertThreshold,
-            accent,
-            label_c,
+            p,
             &self.typo,
         );
         let mem_alert_btns = make_threshold_buttons(
             self.mem_alert_threshold,
             &[70.0, 80.0, 90.0, 95.0],
             Message::SetMemAlertThreshold,
-            accent,
-            label_c,
+            p,
             &self.typo,
         );
 

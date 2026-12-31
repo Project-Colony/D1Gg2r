@@ -43,8 +43,7 @@ impl Digger {
             t.fonts,
             "",
             column![
-                info_row(t.ui_font, "Iosevka Nerd Font Propo", p, &self.typo),
-                info_row(t.mono_font, "Iosevka Nerd Font Mono", p, &self.typo),
+                info_row(t.ui_font, colony_ui::fonts::APP_FAMILY, p, &self.typo),
                 info_row(t.dyslexic_font_label, "OpenDyslexic", p, &self.typo),
                 info_row(t.nerd_fonts, "v3.4.0", p, &self.typo),
             ]

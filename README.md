@@ -2,28 +2,22 @@
 
 **Digger** is the system monitor for [Colony](https://github.com/Project-Colony/Colony). Built with Rust and [Iced](https://iced.rs), it provides real-time visibility into your machine's health - CPU, memory, network, disk, GPU, and processes - with a clean, themeable interface.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/processes.webp">
+  <img src="assets/screenshots/processes-light.webp" width="880" alt="Digger's list of processes: one line for each program with its icon, how many processes it runs, its share of the CPU and its memory, and what it reads and writes">
+</picture>
+
 ## What it does
 
-Digger gives you a live dashboard of everything happening on your system:
+The first page lists one line for each program, with its icon and its name from the menus. Firefox takes one line even with twenty-six processes, and a click opens it to show each of them. The list sorts by CPU, memory, disk reads or writes. The search takes a name, a PID or a piece of the command line. One button ends the program you picked.
 
-- **System metrics** - CPU (per-core and global), memory, swap, network I/O, disk I/O, temperatures, load averages
-- **GPU monitoring** - see [GPU support by platform](#gpu-support-by-platform)
-- **Process management** - List, filter, sort, group, and kill processes. Processes are classified into Apps, Background, and System categories
-- **Persistent history** - All metrics are stored in a local SQLite database with configurable retention, exportable to CSV or JSON
-- **Alerting** - Configurable CPU and memory thresholds with desktop notifications and an event log
+Performance shows the last minutes of the CPU, the memory, the disks and the network, the use of each core, every sensor and the graphics card (see [GPU support by platform](#gpu-support-by-platform)).
 
-## Look & feel
+History goes back a minute or a day. It is kept in a local SQLite database and exports to CSV or JSON. When the CPU or the memory passes the threshold you set, Digger sends a notification and adds a line to Events.
 
-Digger ships with **11 color themes** across 4 families - Catppuccin, Gruvbox, Everblush, and Kanagawa - each combinable with **8 accent colors**. Dark mode is detected automatically.
+<img src="assets/screenshots/performance.webp" width="880" alt="The performance page: the parts of the computer on the left with their last minutes, and beside them the chart of the CPU and the use of each core">
 
-The UI is organized into four tabs:
-
-| Tab | Purpose |
-|-----|---------|
-| **Overview** | Gauges, charts, and sparklines for key metrics at a glance |
-| **Processes** | Full process table with search, sorting, and grouping |
-| **History** | Time-series charts with selectable ranges (1m → 24h) |
-| **Event Log** | Alerts and anomalies with severity levels |
+Digger uses the themes and the accent colours of Colony, larger text, high contrast and a dyslexia-friendly font.
 
 ## Internationalization
 
@@ -52,10 +46,6 @@ The release binaries are not signed with an Apple or Microsoft certificate, so e
 
   `xattr` reports "No such xattr" when the file was not quarantined, which is fine. Use `d1gg2r-macos-x86` on Intel Macs. If you skip the `xattr` step, macOS 15 and later block the first launch; allow it under **System Settings > Privacy & Security > Open Anyway**.
 - **Windows**: SmartScreen shows "Windows protected your PC". Click **More info**, then **Run anyway**.
-
-## Screenshots
-
-*Coming soon*
 
 ## Documentation
 

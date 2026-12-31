@@ -22,8 +22,6 @@ pub struct Preferences {
     #[serde(default = "default_temp_celsius")]
     pub temp_celsius: bool,
     /// Maximum number of processes displayed in the process list.
-    #[serde(default = "default_process_limit")]
-    pub process_limit: usize,
     /// Number of live data points kept in the rolling chart buffer.
     #[serde(default = "default_live_buffer_size")]
     pub live_buffer_size: usize,
@@ -40,8 +38,6 @@ pub struct Preferences {
     #[serde(default)]
     pub use_dyslexic_font: bool,
     /// Whether the process list is grouped (Apps/Background/System).
-    #[serde(default)]
-    pub process_grouped: bool,
     /// Process sort column: "pid", "name", "cpu", "memory".
     #[serde(default = "default_process_sort")]
     pub process_sort: String,
@@ -86,10 +82,6 @@ fn default_refresh_interval() -> u64 {
 fn default_temp_celsius() -> bool {
     true
 }
-fn default_process_limit() -> usize {
-    200
-}
-const MAX_PROCESS_LIMIT: usize = 5000;
 const REFRESH_OPTIONS: &[u64] = &[1, 2, 5];
 fn default_live_buffer_size() -> usize {
     120
@@ -128,13 +120,11 @@ impl Default for Preferences {
             accent: AccentChoice::default(),
             refresh_interval_secs: default_refresh_interval(),
             temp_celsius: default_temp_celsius(),
-            process_limit: default_process_limit(),
             live_buffer_size: default_live_buffer_size(),
             retention_hours: default_retention_hours(),
             cpu_alert_threshold: default_cpu_alert_threshold(),
             mem_alert_threshold: default_mem_alert_threshold(),
             use_dyslexic_font: false,
-            process_grouped: false,
             process_sort: default_process_sort(),
             process_sort_asc: false,
             auto_theme: false,
@@ -185,7 +175,6 @@ impl Preferences {
 
     /// Clamp all numeric fields to valid ranges.
     fn sanitize(&mut self) {
-        self.process_limit = self.process_limit.clamp(10, MAX_PROCESS_LIMIT);
         self.live_buffer_size = self.live_buffer_size.clamp(30, 1000);
         self.retention_hours = self.retention_hours.clamp(1, 168); // 1h to 7 days
         self.cpu_alert_threshold = self.cpu_alert_threshold.clamp(10.0, 100.0);
@@ -242,7 +231,6 @@ mod tests {
     #[test]
     fn test_default_values() {
         let prefs = Preferences::default();
-        assert_eq!(prefs.process_limit, 200);
         assert_eq!(prefs.live_buffer_size, 120);
         assert_eq!(prefs.retention_hours, 24);
         assert!((prefs.cpu_alert_threshold - 90.0).abs() < 0.01);
@@ -255,7 +243,6 @@ mod tests {
         let prefs = Preferences::default();
         let json = serde_json::to_string(&prefs).unwrap();
         let loaded: Preferences = serde_json::from_str(&json).unwrap();
-        assert_eq!(loaded.process_limit, prefs.process_limit);
         assert_eq!(loaded.theme, prefs.theme);
     }
 
@@ -267,7 +254,6 @@ mod tests {
         assert_eq!(prefs.refresh_interval_secs, 2);
         assert!(!prefs.temp_celsius);
         // New fields should use defaults
-        assert_eq!(prefs.process_limit, 200);
         assert_eq!(prefs.live_buffer_size, 120);
         assert!(!prefs.use_dyslexic_font);
     }
