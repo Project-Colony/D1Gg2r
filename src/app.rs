@@ -1,8 +1,9 @@
 //! The update loop.
 
-use iced::keyboard;
+use iced::futures::channel::oneshot;
+use iced::{keyboard, Task};
 use std::collections::VecDeque;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 
 use crate::icons::*;
 use crate::message::*;
@@ -12,10 +13,39 @@ use crate::state::*;
 use crate::theme::{AccentChoice, ThemeChoice};
 
 impl Digger {
-    pub fn update(&mut self, message: Message) {
+    pub fn update(&mut self, message: Message) -> Task<Message> {
+        if matches!(message, Message::Tick) {
+            return self.collect();
+        }
+        self.handle(message);
+        Task::none()
+    }
+
+    /// Reads the metrics on a thread of its own. Going through every process
+    /// and sensor takes about 160 ms on a desktop with 220 processes and far
+    /// longer on a busy one: the window froze meanwhile, until the desktop
+    /// called it "not responding".
+    fn collect(&mut self) -> Task<Message> {
+        // The last reading is still running: skip this one, do not queue it.
+        if std::mem::replace(&mut self.collecting, true) {
+            return Task::none();
+        }
+        let collector = Arc::clone(&self.collector);
+        let (sender, receiver) = oneshot::channel();
+        std::thread::spawn(move || {
+            let mut collector = collector.lock().unwrap_or_else(PoisonError::into_inner);
+            let _ = sender.send(Arc::new(collector.collect()));
+        });
+        Task::perform(receiver, |snap| Message::Collected(snap.ok()))
+    }
+
+    fn handle(&mut self, message: Message) {
         match message {
-            Message::Tick => {
-                let snap = Arc::new(self.collector.collect());
+            // `update` answers it.
+            Message::Tick => {}
+            Message::Collected(snap) => {
+                self.collecting = false;
+                let Some(snap) = snap else { return };
                 let now_ts = snap.timestamp;
 
                 // Opt #10 + #11: Batch SQLite inserts in a single transaction — flush every 5 seconds.
