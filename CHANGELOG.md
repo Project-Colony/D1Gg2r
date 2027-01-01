@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.1](https://github.com/Project-Colony/D1Gg2r/compare/v0.4.0...v0.4.1) (2027-01-01)
+
+
+### Fixes
+
+* **deps:** bump smallvec from 1.16.6 to 1.16.8 ([#74](https://github.com/Project-Colony/D1Gg2r/issues/74)) ([40a351c](https://github.com/Project-Colony/D1Gg2r/commit/40a351c38ecd99ccd625c3fe19165d974154d380))
+* **deps:** bump the cargo-minor group with 12 updates ([#72](https://github.com/Project-Colony/D1Gg2r/issues/72)) ([525a770](https://github.com/Project-Colony/D1Gg2r/commit/525a770872bb678f5e2dc92a2aaf3549c0011e47))
+* **deps:** update the dependencies ([#69](https://github.com/Project-Colony/D1Gg2r/issues/69)) ([20e9ed1](https://github.com/Project-Colony/D1Gg2r/commit/20e9ed1e0b6dbdc0ce802ae2f8781a8f80974d59))
+
 ## [0.4.0](https://github.com/Project-Colony/D1Gg2r/compare/v0.3.6...v0.4.0) (2026-12-31)
 
 
